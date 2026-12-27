@@ -42,3 +42,9 @@ htmlcov/
 # Candidate kit original archive folder
 candidate_kit/
 mongo_data/
+
+# Frontend (Vite) — dependencies and local build caches
+node_modules/
+frontend/node_modules/
+frontend/.vite/
+*.tsbuildinfo

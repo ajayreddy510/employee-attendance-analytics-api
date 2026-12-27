@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Literal, Optional, Union
 from bson import json_util
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Path, Query, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -1432,3 +1432,42 @@ def explain_endpoint(
         return {"endpoint": endpoint, "collection": "attendance_logs", "explain": clean_mongo_doc(raw_exp)}
 
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown endpoint")
+
+
+# --------------------------------------------------------------------------- #
+# Frontend (built SPA served from app/static — source in frontend/)
+# --------------------------------------------------------------------------- #
+_STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+
+_MEDIA_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+}
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/{path:path}", include_in_schema=False)
+def frontend(path: str = ""):
+    """Serve the built SPA. Unknown /app/* paths fall back to index.html (client-side routing)."""
+    index_file = os.path.join(_STATIC_DIR, "index.html")
+    if not os.path.isfile(index_file):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Frontend not built")
+
+    if path:
+        static_root = os.path.normpath(_STATIC_DIR)
+        candidate = os.path.normpath(os.path.join(static_root, path))
+        # Containment check: never serve files outside app/static (path traversal guard).
+        if candidate.startswith(static_root + os.sep) and os.path.isfile(candidate):
+            media_type = _MEDIA_TYPES.get(os.path.splitext(candidate)[1].lower())
+            return FileResponse(candidate, media_type=media_type)
+
+    return FileResponse(index_file, media_type="text/html; charset=utf-8")

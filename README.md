@@ -15,11 +15,49 @@ A robust, reviewer-ready Employee Attendance & Analytics REST API engineered wit
 | Resource | URL | Description |
 |---|---|---|
 | **Base URL** | [https://hrone-attendance-api-7vq3.onrender.com/](https://hrone-attendance-api-7vq3.onrender.com/) | Live API root (automatically issues HTTP 307 redirect to Swagger UI) |
+| **Web Dashboard (Pulse UI)** | [https://hrone-attendance-api-7vq3.onrender.com/app](https://hrone-attendance-api-7vq3.onrender.com/app) | Built-in React dashboard for attendance & analytics (source in [`frontend/`](frontend/)) |
 | **Interactive Docs (Swagger UI)** | [https://hrone-attendance-api-7vq3.onrender.com/docs](https://hrone-attendance-api-7vq3.onrender.com/docs) | Full interactive OpenAPI test client and schema explorer |
 | **Health Check** | [https://hrone-attendance-api-7vq3.onrender.com/health](https://hrone-attendance-api-7vq3.onrender.com/health) | Readiness probe (returns `{"status":"ok"}` when MongoDB responds to a ping) |
 | **OpenAPI Specification (JSON)** | [https://hrone-attendance-api-7vq3.onrender.com/openapi.json](https://hrone-attendance-api-7vq3.onrender.com/openapi.json) | Raw OpenAPI schema definition |
 | **GitHub Repository** | [ajayreddy510/employee-attendance-analytics-api](https://github.com/ajayreddy510/employee-attendance-analytics-api) | Source code repository and issue tracker |
 | **CI / CD Pipeline** | [GitHub Actions Workflow](https://github.com/ajayreddy510/employee-attendance-analytics-api/actions/workflows/tests.yml) | Continuous integration automated test suite status |
+
+---
+
+## Web Dashboard (Pulse)
+
+A production-grade React dashboard ships with this API and is served by FastAPI at **`/app`** (same origin — no CORS needed). The `/` route still redirects to Swagger UI, and all API routes are unchanged.
+
+**Features**
+
+* **Auth screen** — dark fintech styling with Email / Mobile tabs, agreement row and social buttons. This is a *demo* gate (session in `localStorage`); the API is intentionally open, so it is not real security.
+* **Dashboard** — KPI cards, attendance trend with 7-day moving average, department snapshot, late leaderboard, quick Punch In / Punch Out, recent records.
+* **Employees** — searchable directory, add-employee dialog with full contract validation (`EMP\d{4,6}`, email, shift, joined date), employee profile with monthly attendance ring and history.
+* **Attendance** — filters (employee, status, date range), paginated table, detail drawer with the **audit-history timeline**, **Regularize** dialog (PATCH with reason/regularized_by), CSV export.
+* **Analytics** — department summary, trend chart, late leaderboard chart, per-employee monthly stats.
+* **Settings** — live `/health` check with latency (handles Render free-tier cold starts), API links, business-rule reference.
+* All instants are displayed in **IST**; epoch-ms conversions are IST-safe.
+
+**Local development**
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173/app — /api/* is proxied to the live Render API
+```
+
+Override the proxy target with `VITE_PROXY_TARGET` if you run the API locally (`uvicorn app.main:app --port 8000`).
+
+**Production build**
+
+```bash
+cd frontend
+npm run build      # type-checks, then emits the SPA into app/static/ (committed)
+```
+
+The committed `app/static/` build is served by `app/main.py` at `/app` (unknown paths fall back to `index.html` for client-side routing; static assets get correct MIME types; path traversal is blocked).
+
+**Stack** — React 18, TypeScript, Vite 6, Tailwind CSS v4, React Router, TanStack Query, Recharts, lucide-react, Inter.
 
 ---
 
